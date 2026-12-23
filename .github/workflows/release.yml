@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
+      - name: Install build scripts' dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check signing availability
         id: signing
         env:
