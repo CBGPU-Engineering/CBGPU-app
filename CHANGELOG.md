@@ -4,6 +4,7 @@
 
 - Open the AI and Minecraft pages (ai.cbgpu.com, minecraft.cbgpu.com) inside the app, without the native bridge.
 - Timetable widget shows every period (it stopped at the sixth), in two columns on long days.
+- Meal and timetable widgets read the same service as the website.
 
 ## 1.0.13
 

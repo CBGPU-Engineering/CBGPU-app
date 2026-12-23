@@ -140,11 +140,11 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
         else
             try {
                 val mealUrl =
-                    if (scope.mode == WidgetSchoolMode.LEGACY)
-                        NativeHttp.BASE + "/functions/v1/meal"
-                    else
-                        "https://cbgpu.com/api/meal?school_id=" +
-                            java.net.URLEncoder.encode(scope.id, "UTF-8")
+                    "https://cbgpu.com/api/meal?school_id=" +
+                        java.net.URLEncoder.encode(
+                            if (scope.mode == WidgetSchoolMode.SCHOOL) scope.id else "cbsh",
+                            "UTF-8",
+                        )
                 val mealData = JSONObject(NativeHttp.json(mealUrl, token = token))
                 if (scope.mode == WidgetSchoolMode.SCHOOL)
                     require(mealData.optString("school_id") == scope.id)
@@ -240,14 +240,16 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                         else {
                             val query =
                                 "?grade=${choice.first}&class=${choice.second}" +
-                                    (if (scope.mode == WidgetSchoolMode.SCHOOL)
-                                        "&school_id=" +
-                                            java.net.URLEncoder.encode(scope.id, "UTF-8")
-                                    else "")
+                                    "&school_id=" +
+                                    java.net.URLEncoder.encode(
+                                        if (scope.mode == WidgetSchoolMode.SCHOOL) scope.id
+                                        else "cbsh",
+                                        "UTF-8",
+                                    )
                             val body =
                                 JSONObject(
                                     NativeHttp.json(
-                                        NativeHttp.BASE + "/functions/v1/timetable" + query,
+                                        "https://cbgpu.com/api/timetable" + query,
                                         token = token,
                                     ),
                                 )
