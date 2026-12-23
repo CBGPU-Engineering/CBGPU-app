@@ -280,7 +280,10 @@ mod tests {
     }
     #[test]
     fn gpu_pages_stay_in_the_app_without_native_privileges() {
-        for u in ["https://ai.cbgpu.com/ai", "https://minecraft.cbgpu.com/minecraft"] {
+        for u in [
+            "https://ai.cbgpu.com/ai",
+            "https://minecraft.cbgpu.com/minecraft",
+        ] {
             let r = navigation(u);
             assert_eq!(r["action"], "internal");
             assert_eq!(r["bridge"], false);
