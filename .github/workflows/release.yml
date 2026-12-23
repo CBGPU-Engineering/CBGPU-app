@@ -78,6 +78,7 @@ jobs:
           mkdir -p release-artifacts
           cp android/app/build/outputs/apk/release/app-release.apk release-artifacts/cbgpu.apk
           cd .
+          node scripts/release-manifest.mts release-artifacts
           node scripts/checksums.mts release-artifacts
       - name: Publish signed Android assets
         if: steps.signing.outputs.ready == 'true'
