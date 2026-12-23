@@ -62,6 +62,7 @@ class TimetableWidgetProvider : NativeWidgetProvider() {
         for (widgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_timetable)
             views.removeAllViews(R.id.timetable_rows)
+            views.removeAllViews(R.id.timetable_rows_more)
             views.setTextViewText(
                 R.id.timetable_title,
                 if (schoolLabel.isBlank()) "시간표" else "$schoolLabel · 시간표",
@@ -76,11 +77,20 @@ class TimetableWidgetProvider : NativeWidgetProvider() {
                 views.setTextViewText(R.id.widget_body, body)
             } else {
                 views.setViewVisibility(R.id.widget_body, View.GONE)
-                for ((period, subject) in rows) {
+                // A long day goes into two columns so that every period fits the smallest widget.
+                val split = if (rows.size > 5) (rows.size + 1) / 2 else rows.size
+                views.setViewVisibility(
+                    R.id.timetable_rows_more,
+                    if (rows.size > split) View.VISIBLE else View.GONE,
+                )
+                rows.forEachIndexed { index, (period, subject) ->
                     val row = RemoteViews(context.packageName, R.layout.widget_timetable_row)
                     row.setTextViewText(R.id.row_period, period)
                     row.setTextViewText(R.id.row_subject, subject)
-                    views.addView(R.id.timetable_rows, row)
+                    views.addView(
+                        if (index < split) R.id.timetable_rows else R.id.timetable_rows_more,
+                        row,
+                    )
                 }
             }
             views.setTextViewText(
