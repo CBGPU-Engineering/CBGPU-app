@@ -111,6 +111,8 @@ pub fn navigation(raw: &str) -> Value {
             "manufacturing.cbgpu.com",
             "admin.cbgpu.com",
             "developers.cbgpu.com",
+            "ai.cbgpu.com",
+            "minecraft.cbgpu.com",
         ]
         .contains(&host.as_str())
             || tenant
@@ -274,6 +276,14 @@ mod tests {
                     .unwrap()
                     .starts_with("https://app.cbgpu.com/ai?")
             );
+        }
+    }
+    #[test]
+    fn gpu_pages_stay_in_the_app_without_native_privileges() {
+        for u in ["https://ai.cbgpu.com/ai", "https://minecraft.cbgpu.com/minecraft"] {
+            let r = navigation(u);
+            assert_eq!(r["action"], "internal");
+            assert_eq!(r["bridge"], false);
         }
     }
     #[test]

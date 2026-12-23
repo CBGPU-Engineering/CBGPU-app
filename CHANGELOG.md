@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.14
+
+- Open the AI and Minecraft pages (ai.cbgpu.com, minecraft.cbgpu.com) inside the app, without the native bridge.
+
 ## 1.0.13
 
 - Authenticate timetable widgets and bind their labels, class preferences and caches to the server-selected verified school.
