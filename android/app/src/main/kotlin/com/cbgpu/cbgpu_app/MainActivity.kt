@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.*
 import android.provider.Settings
 import android.view.*
+import android.view.View
 import android.webkit.*
 import android.widget.*
 import androidx.activity.ComponentActivity
@@ -530,6 +531,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 "clearSession" -> {
                                     vault.clear()
+                                    SchoolLoginStore(this).clearAll()
                                     JSONObject().put("ok", true)
                                 }
                                 "getPersistedSession" -> {
@@ -649,6 +651,23 @@ class MainActivity : ComponentActivity() {
         var completed = false
         var force = p.optBoolean("forceSignOut")
         val handler = Handler(Looper.getMainLooper())
+        val logins = SchoolLoginStore(this)
+        if (force) logins.clear(owner)
+        val saved = logins.read(owner)
+        // Signs in by itself once per window, so a changed password cannot be retried in a loop.
+        var autoSent = false
+        if (saved != null)
+            top.addView(
+                Button(this).apply {
+                    text = "저장 삭제"
+                    setOnClickListener {
+                        logins.clear(owner)
+                        autoSent = true
+                        visibility = View.GONE
+                    }
+                },
+                1,
+            )
         fun official(raw: String?): Boolean {
             val u = Uri.parse(raw.orEmpty())
             return u.scheme == "https" &&
@@ -660,7 +679,12 @@ class MainActivity : ComponentActivity() {
             object : Runnable {
                 override fun run() {
                     if (completed || !dialog.isShowing) return
-                    if (official(school.url))
+                    if (official(school.url)) {
+                        school.evaluateJavascript(
+                            schoolFormScript(if (autoSent) null else saved),
+                        ) { state ->
+                            if (state == "\"sent\"") autoSent = true
+                        }
                         school.evaluateJavascript(
                             "location.origin==='https://cbsh.edu-set.com'?(localStorage.getItem('accessToken')||''):''",
                         ) { raw ->
@@ -689,6 +713,12 @@ class MainActivity : ComponentActivity() {
                                     val who = rawUser?.toString().orEmpty()
                                     require(who.matches(Regex("[A-Za-z0-9_-]{1,100}")))
                                     completed = true
+                                    school.evaluateJavascript(
+                                        "JSON.stringify(window.__cbgpuTyped||null)",
+                                    ) { typed ->
+                                        offerToSave(logins, owner, saved, typed)
+                                        dialog.dismiss()
+                                    }
                                     background {
                                         val same =
                                             vault
@@ -699,15 +729,18 @@ class MainActivity : ComponentActivity() {
                                         resolve(
                                             id,
                                             same,
-                                            if (same) JSONObject().put("accessToken", token)
+                                            if (same)
+                                                JSONObject()
+                                                    .put("accessToken", token)
+                                                    .put("remembered", autoSent && saved != null)
                                             else JSONObject().put("error", "CBGPU 계정이 바뀌었어요"),
                                             epoch,
                                         )
                                     }
-                                    dialog.dismiss()
                                 }
                             } catch (_: Exception) {}
                         }
+                    }
                     handler.postDelayed(this, 800)
                 }
             }
@@ -746,6 +779,57 @@ class MainActivity : ComponentActivity() {
         dialog.window?.setLayout(-1, -1)
         school.loadUrl("https://cbsh.edu-set.com/signin")
         handler.postDelayed(probe, 800)
+    }
+
+    /**
+     * Runs on the official sign-in page only. It notes what the student submits and, with a saved
+     * login, fills the form and presses the button after the page's own security check has passed.
+     * It never touches that check: if it asks for the student, they answer it in the window.
+     */
+    private fun schoolFormScript(saved: Pair<String, String>?): String {
+        val id = saved?.let { JSONObject.quote(it.first) } ?: "null"
+        val password = saved?.let { JSONObject.quote(it.second) } ?: "null"
+        return """(function(id,password){
+            if(location.origin!=='https://cbsh.edu-set.com'||location.pathname!=='/signin')return '';
+            var u=document.querySelector('input[name="id"]'),p=document.querySelector('input[name="password"]');
+            if(!u||!p||!p.form)return '';
+            var f=p.form;
+            if(!f.__cbgpuWatched){f.__cbgpuWatched=true;f.addEventListener('submit',function(){window.__cbgpuTyped={id:u.value,password:p.value}},true);}
+            if(id===null)return '';
+            if(!f.__cbgpuFilled){
+                f.__cbgpuFilled=true;
+                var set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+                [[u,id],[p,password]].forEach(function(x){set.call(x[0],x[1]);x[0].dispatchEvent(new Event('input',{bubbles:true}));});
+                return '';
+            }
+            var check=document.querySelector('[name="cf-turnstile-response"]'),b=f.querySelector('button[type="submit"]');
+            if(!check||!check.value||!b||b.disabled)return '';
+            b.click();
+            return 'sent';
+        })($id,$password)"""
+    }
+
+    private fun offerToSave(
+        logins: SchoolLoginStore,
+        owner: String,
+        saved: Pair<String, String>?,
+        typed: String?,
+    ) {
+        val value =
+            try {
+                JSONObject(JSONTokener(typed.orEmpty()).nextValue() as String)
+            } catch (_: Exception) {
+                return
+            }
+        val id = value.optString("id")
+        val password = value.optString("password")
+        if (id.isEmpty() || password.isEmpty() || saved == id to password || isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle("자동 로그인")
+            .setMessage("학교 아이디와 비밀번호를 이 폰에만 암호화해 저장할까요? 연결이 풀리면 대신 로그인해요.")
+            .setPositiveButton("저장") { _, _ -> logins.save(owner, id, password) }
+            .setNegativeButton("안 함", null)
+            .show()
     }
 
     private fun download(p: JSONObject, epoch: Int) {

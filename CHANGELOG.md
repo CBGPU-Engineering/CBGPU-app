@@ -5,6 +5,8 @@
 - Open the AI and Minecraft pages (ai.cbgpu.com, minecraft.cbgpu.com) inside the app, without the native bridge.
 - Timetable widget shows every period (it stopped at the sixth), in two columns on long days.
 - Meal and timetable widgets read the same service as the website.
+- School sign-in can be saved on the phone (only after asking) and signs in again by itself once
+  the page's own security check passes.
 
 ## 1.0.13
 
