@@ -265,7 +265,6 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                                     ?.asSequence()
                                     ?.toList()
                                     ?.sortedBy { it.toIntOrNull() ?: 99 }
-                                    ?.take(6)
                                     ?.joinToString("\n") {
                                         it + "::" + grid.optJSONObject(it)?.optString("subject")
                                     }
